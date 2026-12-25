@@ -88,8 +88,10 @@ python scripts/two_instance_check.py               # two backends + two agents a
 python scripts/load_check.py http://localhost:8080 # burst test; run it against a throwaway backend only
 ```
 
-CI (`.github/workflows/ci.yml`) runs the three test suites, the dependency audit, secret scan
-(gitleaks), static analysis (semgrep) and SBOM generation on every pull request.
+CI (`.github/workflows/ci.yml`) covers the three test suites, the dependency audit, secret scan
+(gitleaks), static analysis (semgrep) and SBOM generation. A pull request or push to `main` runs only what its changed
+files call for (`scripts/ci_changes.py`; documentation alone runs just the secret scan). The weekly run is the audit
+and secret scan. To run everything, start the workflow by hand from the Actions tab.
 
 ## Configuration
 
