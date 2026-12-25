@@ -3,7 +3,7 @@
 ## The System Design Primer
 
 The eight `primer-*` questions and their reference answers in the question bank
-(`backend/src/main/resources/db/migration/V12__seed_primer_questions.sql`) are based on exercises from
+(`backend/src/main/resources/db/migration/V13__seed_primer_questions.sql`) are based on exercises from
 **The System Design Primer** by Donne Martin, <https://github.com/donnemartin/system-design-primer>, licensed under
 [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 

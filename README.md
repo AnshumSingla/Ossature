@@ -17,7 +17,8 @@ How the repo is organised and what each service owns: [docs/architecture.md](doc
 | `agent/`    | Python 3.11, FastAPI, LangGraph    | The interview state graph and every LLM call (Interview / Council / Review / Summary / Debrief nodes); working state in Postgres so any instance can serve any session |
 | `scripts/`  | Python                             | Dependency audit, SBOM, two-instance check, load check |
 | `docs/`     | Markdown                           | Architecture, security plan and test report, data retention, operations runbook |
-| `docker-compose.yml` | Postgres 16 (+ pgAdmin)   | Local infrastructure only; not a production deployment |
+| `docker-compose.yml` | Postgres 16 (+ pgAdmin, Grafana) | Local infrastructure only; not a production deployment |
+| `monitoring/` | Grafana (provisioned)            | Product dashboard: activation, session completion, 7-day return — see [monitoring/README.md](monitoring/README.md) |
 
 ```
 frontend  ──WebSocket + REST──▶  backend  ──HTTP──▶  agent (LangGraph)
@@ -68,6 +69,12 @@ cd frontend && npm run dev
 
 Open http://localhost:5173, sign up, pick a prompt, allow microphone access, and start talking. The
 speech model (about 41 MB) downloads once and is cached in the browser.
+
+Optional product dashboard (after the backend has started once, so its migration has created the read-only role):
+
+```bash
+docker compose --profile monitoring up -d grafana   # http://localhost:3000, admin / admin locally
+```
 
 ## Tests and checks
 

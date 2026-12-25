@@ -17,10 +17,11 @@ a person, it says so in **bold**. Update it when the behaviour changes.
 
 | Component | Needs | Health |
 |-----------|-------|--------|
-| Backend (Spring Boot), any number of instances | Postgres, the agent, `JWT_SECRET`, `AGENT_SHARED_SECRET`, `APP_DB_PASSWORD`, `POSTGRES_PASSWORD` (migrations), `AGENT_DB_PASSWORD`, `OWNER_EMAILS`, `SPRING_PROFILES_ACTIVE=prod`, `COOKIE_SECURE=true`, allowed CORS origin(s) | `GET /actuator/health` (public); metrics need the owner login |
+| Backend (Spring Boot), any number of instances | Postgres, the agent, `JWT_SECRET`, `AGENT_SHARED_SECRET`, `APP_DB_PASSWORD`, `POSTGRES_PASSWORD` (migrations), `AGENT_DB_PASSWORD`, `ANALYTICS_DB_PASSWORD`, `OWNER_EMAILS`, `SPRING_PROFILES_ACTIVE=prod`, `COOKIE_SECURE=true`, allowed CORS origin(s) | `GET /actuator/health` (public); metrics need the owner login |
 | Agent (FastAPI), any number of instances | Postgres, `INTERNAL_AUTH_TOKEN` (= backend `AGENT_SHARED_SECRET`), `AGENT_DB_PASSWORD`, `OPENAI_API_KEY`, `APP_ENV=prod` | `GET /health` |
 | Frontend (static files) | a host that sends the headers in `dist/_headers` / `dist/nginx-security-headers.conf`; must be **same-site** with the API (e.g. `app.` and `api.` subdomains) | page loads; voice indicator reaches "ready" |
 | Postgres 16 | the only stateful part | `pg_isready` |
+| Grafana (optional product dashboard) | Postgres, `ANALYTICS_DB_PASSWORD`, `GRAFANA_ADMIN_PASSWORD`, HTTPS + real auth in front; see `monitoring/README.md` | `GET /api/health`; the datasource's "Save & test" |
 
 Both services **refuse to start in production** with default secrets, default DB passwords, an insecure cookie, or the
 schema-owner account as the application account. A start-up failure naming one of those is the safety check working, not
@@ -60,7 +61,7 @@ Pre-release check: `./mvnw test` (backend), `pytest` (agent), `npm test && npm r
 | Sign **everyone** out | as the schema owner: `UPDATE refresh_tokens SET revoked_at = now() WHERE revoked_at IS NULL;` (plus rotate `JWT_SECRET` so live access tokens die too) | everyone must log in again |
 | Sign one person out | revoke their refresh tokens (same UPDATE with `WHERE user_id = ...`); their access token lasts up to 15 more minutes | that person |
 | `AGENT_SHARED_SECRET` / `INTERNAL_AUTH_TOKEN` | change **both** sides together (a brief window of failed agent calls is normal during the switch) | interviews pause briefly |
-| `APP_DB_PASSWORD`, `AGENT_DB_PASSWORD` | **the roles are created once with the password at the time; changing the environment value does not change the role.** Run `ALTER ROLE ossature_app PASSWORD '...'` (and `ossature_agent`) as the owner, then update the services' environment and restart | none if done in that order on a quiet moment |
+| `APP_DB_PASSWORD`, `AGENT_DB_PASSWORD`, `ANALYTICS_DB_PASSWORD` | **the roles are created once with the password at the time; changing the environment value does not change the role.** Run `ALTER ROLE ossature_app PASSWORD '...'` (and `ossature_agent`, `ossature_analytics`) as the owner, then update the services' (and Grafana's) environment and restart | none if done in that order on a quiet moment |
 | `POSTGRES_PASSWORD` (schema owner, used only for migrations) | `ALTER ROLE ossature PASSWORD '...'`, update the deploy environment | none |
 | `OPENAI_API_KEY` | replace on the agents, restart | none |
 | `OWNER_EMAILS` | change and restart. **Register the owner account first**, then set the variable (email verification is not built, H1) | the old owner loses review rights |

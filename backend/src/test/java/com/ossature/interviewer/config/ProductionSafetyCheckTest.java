@@ -22,7 +22,7 @@ class ProductionSafetyCheckTest {
     }
 
     private static final ProductionSafetyCheck.DbSettings GOOD_DB = new ProductionSafetyCheck.DbSettings(
-            "ossature_app", "app-pw-s3cure", "ossature", "owner-pw-s3cure", "agent-pw-s3cure");
+            "ossature_app", "app-pw-s3cure", "ossature", "owner-pw-s3cure", "agent-pw-s3cure", "analytics-pw-s3cure");
 
     private static List<String> problems(AppProperties p, ProductionSafetyCheck.DbSettings db) {
         return ProductionSafetyCheck.problems(p, db);
@@ -38,12 +38,14 @@ class ProductionSafetyCheckTest {
     void rejectsTheDevelopmentDefaults() {
         var p = props("dev-only-insecure-jwt-secret-change-me-before-deploying-anywhere", "",
                 List.of("http://localhost:5173"));
-        var devDb = new ProductionSafetyCheck.DbSettings("ossature", "ossature_app", "ossature", "ossature", "ossature_agent");
-        assertThat(problems(p, devDb)).hasSize(7)
+        var devDb = new ProductionSafetyCheck.DbSettings("ossature", "ossature_app", "ossature", "ossature", "ossature_agent",
+                "ossature_analytics");
+        assertThat(problems(p, devDb)).hasSize(8)
                 .anyMatch(m -> m.contains("JWT_SECRET"))
                 .anyMatch(m -> m.contains("APP_DB_PASSWORD"))
                 .anyMatch(m -> m.contains("POSTGRES_PASSWORD"))
                 .anyMatch(m -> m.contains("AGENT_DB_PASSWORD"))
+                .anyMatch(m -> m.contains("ANALYTICS_DB_PASSWORD"))
                 .anyMatch(m -> m.contains("migration/owner database account"))
                 .anyMatch(m -> m.contains("AGENT_SHARED_SECRET"))
                 .anyMatch(m -> m.contains("CORS"));
@@ -64,7 +66,7 @@ class ProductionSafetyCheckTest {
     @Test
     void constructorThrowsWithAllProblemsListed() {
         var p = props("", "", List.of());
-        assertThatThrownBy(() -> new ProductionSafetyCheck(p, new com.ossature.interviewer.config.RefreshProperties(null, null, null, true, null), "", "", "", "", ""))
+        assertThatThrownBy(() -> new ProductionSafetyCheck(p, new com.ossature.interviewer.config.RefreshProperties(null, null, null, true, null), "", "", "", "", "", ""))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("JWT_SECRET")
                 .hasMessageContaining("AGENT_SHARED_SECRET");
@@ -72,7 +74,8 @@ class ProductionSafetyCheckTest {
 
     @Test
     void theApplicationMustNotConnectAsTheMigrationOwner() {
-        var sameUser = new ProductionSafetyCheck.DbSettings("ossature", "app-pw-s3cure", "ossature", "owner-pw-s3cure", "agent-pw-s3cure");
+        var sameUser = new ProductionSafetyCheck.DbSettings("ossature", "app-pw-s3cure", "ossature", "owner-pw-s3cure",
+                "agent-pw-s3cure", "analytics-pw-s3cure");
         var p = props(GOOD_JWT, "agent-secret", List.of("https://app.example.com"));
         assertThat(problems(p, sameUser)).singleElement().asString().contains("migration/owner");
     }
@@ -80,11 +83,13 @@ class ProductionSafetyCheckTest {
     @Test
     void eachDatabasePasswordIsCheckedSeparately() {
         var p = props(GOOD_JWT, "agent-secret", List.of("https://app.example.com"));
-        assertThat(problems(p, new ProductionSafetyCheck.DbSettings("ossature_app", "ossature_app", "ossature", "owner-pw-s3cure", "agent-pw-s3cure")))
+        assertThat(problems(p, new ProductionSafetyCheck.DbSettings("ossature_app", "ossature_app", "ossature", "owner-pw-s3cure", "agent-pw-s3cure", "analytics-pw-s3cure")))
                 .singleElement().asString().contains("APP_DB_PASSWORD");
-        assertThat(problems(p, new ProductionSafetyCheck.DbSettings("ossature_app", "app-pw-s3cure", "ossature", "ossature", "agent-pw-s3cure")))
+        assertThat(problems(p, new ProductionSafetyCheck.DbSettings("ossature_app", "app-pw-s3cure", "ossature", "ossature", "agent-pw-s3cure", "analytics-pw-s3cure")))
                 .singleElement().asString().contains("POSTGRES_PASSWORD");
-        assertThat(problems(p, new ProductionSafetyCheck.DbSettings("ossature_app", "app-pw-s3cure", "ossature", "owner-pw-s3cure", "")))
+        assertThat(problems(p, new ProductionSafetyCheck.DbSettings("ossature_app", "app-pw-s3cure", "ossature", "owner-pw-s3cure", "", "analytics-pw-s3cure")))
                 .singleElement().asString().contains("AGENT_DB_PASSWORD");
+        assertThat(problems(p, new ProductionSafetyCheck.DbSettings("ossature_app", "app-pw-s3cure", "ossature", "owner-pw-s3cure", "agent-pw-s3cure", "ossature_analytics")))
+                .singleElement().asString().contains("ANALYTICS_DB_PASSWORD");
     }
 }

@@ -17,12 +17,13 @@ import org.springframework.stereotype.Component;
 public class ProductionSafetyCheck {
 
     static final String DEV_JWT_SECRET_PREFIX = "dev-only";
-    /** The public local-development passwords for the schema owner, the backend role and the agent role. */
-    static final java.util.Set<String> DEV_DB_PASSWORDS = java.util.Set.of("ossature", "ossature_app", "ossature_agent");
+    /** The public local-development passwords for the schema owner, the backend, agent and analytics roles. */
+    static final java.util.Set<String> DEV_DB_PASSWORDS =
+            java.util.Set.of("ossature", "ossature_app", "ossature_agent", "ossature_analytics");
 
     /** The database accounts as configured: who migrates, who the app and agent connect as. */
     public record DbSettings(String appUser, String appPassword, String migrationUser, String migrationPassword,
-                             String agentPassword) {}
+                             String agentPassword, String analyticsPassword) {}
     static final int MIN_JWT_SECRET_BYTES = 32;
 
     private static boolean isDefaultOrBlank(String password) {
@@ -34,8 +35,10 @@ public class ProductionSafetyCheck {
                                  @Value("${spring.datasource.password:}") String appPassword,
                                  @Value("${spring.flyway.user:}") String migrationUser,
                                  @Value("${spring.flyway.password:}") String migrationPassword,
-                                 @Value("${spring.flyway.placeholders.agentDbPassword:}") String agentPassword) {
-        List<String> problems = problems(props, new DbSettings(appUser, appPassword, migrationUser, migrationPassword, agentPassword), refresh);
+                                 @Value("${spring.flyway.placeholders.agentDbPassword:}") String agentPassword,
+                                 @Value("${spring.flyway.placeholders.analyticsDbPassword:}") String analyticsPassword) {
+        List<String> problems = problems(props,
+                new DbSettings(appUser, appPassword, migrationUser, migrationPassword, agentPassword, analyticsPassword), refresh);
         if (!problems.isEmpty()) {
             throw new IllegalStateException(
                     "Refusing to start with the 'prod' profile - insecure configuration:\n  - "
@@ -69,6 +72,9 @@ public class ProductionSafetyCheck {
         }
         if (isDefaultOrBlank(db.agentPassword())) {
             problems.add("AGENT_DB_PASSWORD is unset or still a development default");
+        }
+        if (isDefaultOrBlank(db.analyticsPassword())) {
+            problems.add("ANALYTICS_DB_PASSWORD is unset or still a development default");
         }
         if (db.appUser() != null && !db.appUser().isBlank() && db.appUser().equals(db.migrationUser())) {
             problems.add("the application connects as the migration/owner database account, which bypasses "

@@ -1,0 +1,20 @@
+apiVersion: 1
+
+datasources:
+  - name: Ossature Postgres (read-only)
+    uid: ossature-pg
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: postgres:5432
+    user: ossature_analytics
+    isDefault: true
+    editable: false
+    jsonData:
+      database: $__env{POSTGRES_DB}
+      sslmode: disable          # container-to-container on the compose network; use "require" anywhere else
+      postgresVersion: 1600
+      maxOpenConns: 4           # the role is capped at 5 connections (V12)
+      maxIdleConns: 2
+      connMaxLifetime: 14400
+    secureJsonData:
+      password: $__env{ANALYTICS_DB_PASSWORD}

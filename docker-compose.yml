@@ -35,5 +35,36 @@ services:
     depends_on:
       - postgres
 
+  # Product dashboard (profile "monitoring"): activation, session completion, 7-day return.
+  # Reads Postgres through the read-only ossature_analytics role created by backend migration V12,
+  # so start the backend once first. See monitoring/README.md.
+  grafana:
+    image: grafana/grafana:12.3.0   # pinned; bump deliberately, Dependabot watches this file
+    container_name: ossature-grafana
+    restart: unless-stopped
+    profiles: ["monitoring"]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/ossature-product.json
+      # Interpolated into the datasource provisioning file ($__env{...}); never written to disk.
+      ANALYTICS_DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:-ossature_analytics}
+      POSTGRES_DB: ${POSTGRES_DB:-ossature}
+    # Loopback only, like Postgres: the admin password default is public.
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   pgdata:
+  grafana-data:

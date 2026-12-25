@@ -28,6 +28,8 @@ public final class ScratchDatabase implements AutoCloseable {
     public static final String APP_PASSWORD = "ossature_app";
     public static final String AGENT_USER = "ossature_agent";
     public static final String AGENT_PASSWORD = "ossature_agent";
+    public static final String ANALYTICS_USER = "ossature_analytics";
+    public static final String ANALYTICS_PASSWORD = "ossature_analytics";
 
     private final String name;
 
@@ -66,7 +68,8 @@ public final class ScratchDatabase implements AutoCloseable {
         Flyway.configure()
                 .dataSource(db.url(), OWNER, OWNER_PASSWORD)
                 .locations("classpath:db/migration")
-                .placeholders(Map.of("appDbPassword", APP_PASSWORD, "agentDbPassword", AGENT_PASSWORD))
+                .placeholders(Map.of("appDbPassword", APP_PASSWORD, "agentDbPassword", AGENT_PASSWORD,
+                        "analyticsDbPassword", ANALYTICS_PASSWORD))
                 .load()
                 .migrate();
         return db;
@@ -100,6 +103,11 @@ public final class ScratchDatabase implements AutoCloseable {
 
     public Connection agent() throws SQLException {
         return DriverManager.getConnection(url(), AGENT_USER, AGENT_PASSWORD);
+    }
+
+    /** Connected as the read-only role the Grafana dashboard uses. */
+    public Connection analytics() throws SQLException {
+        return DriverManager.getConnection(url(), ANALYTICS_USER, ANALYTICS_PASSWORD);
     }
 
     @Override

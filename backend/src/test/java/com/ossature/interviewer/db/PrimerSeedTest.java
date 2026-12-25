@@ -16,7 +16,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * V12 seeds eight questions with vetted reference answers. These checks keep the data usable by the rest of
+ * V13 seeds eight questions with vetted reference answers. These checks keep the data usable by the rest of
  * the system: the review node compares the candidate's diagram with the reference, so a dangling edge or an
  * unknown shape would quietly corrupt that comparison, and the reference is truncated at fixed sizes when it
  * is sent to the model.
