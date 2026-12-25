@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # On Linux x64 the install script of onnxruntime-node (from @huggingface/transformers) downloads a large CUDA
+  # build from a GitHub release; it has failed `npm ci` before. The model runs in the browser, so skip it. This
+  # also keeps that script's use of node-tar from running (see scripts/audit-allowlist.json).
+  ONNXRUNTIME_NODE_INSTALL_CUDA: skip
+
 jobs:
   backend-and-agent:
     runs-on: ubuntu-latest

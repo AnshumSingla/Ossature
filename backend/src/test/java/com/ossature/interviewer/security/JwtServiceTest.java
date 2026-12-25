@@ -77,4 +77,16 @@ class JwtServiceTest {
                 .audience().add("ossature-api").and().expiration(new Date(System.currentTimeMillis() + 60_000)).signWith(otherKey).compact();
         assertThat(jwt.verify(foreign)).isEmpty();
     }
+
+    @Test
+    void aCompressedEncryptedTokenIsRefused() {
+        // GHSA-j78m-9g88-c867 (accepted in scripts/audit-allowlist.json): jjwt inflates a compressed JWE without a
+        // size limit. That needs a parser that can decrypt, and ours only verifies signatures. Keep it that way.
+        var recipient = Jwts.SIG.RS256.keyPair().build();
+        String jwe = Jwts.builder().subject(user.toString()).claim("padding", "a".repeat(100_000))
+                .compressWith(Jwts.ZIP.DEF)
+                .encryptWith(recipient.getPublic(), Jwts.KEY.RSA_OAEP_256, Jwts.ENC.A256GCM)
+                .compact();
+        assertThat(jwt.verify(jwe)).isEmpty();
+    }
 }
